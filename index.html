@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AllTrails · GenAI Content Intelligence Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest: #2C5F2D;
+    --forest-dark: #1F4420;
+    --moss: #97BC62;
+    --moss-light: #C5DBA0;
+    --cream: #FAF8F3;
+    --paper: #FFFFFF;
+    --ink: #1A1A1A;
+    --gray-900: #2A2A2A;
+    --gray-700: #4A4A4A;
+    --gray-500: #888888;
+    --gray-300: #D4D4D4;
+    --gray-100: #F2F2F2;
+    --warning: #C2410C;
+    --warning-bg: #FEF3E7;
+    --success: #166534;
+    --success-bg: #ECFDF5;
+    --info: #1E40AF;
+    --info-bg: #EFF6FF;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .nav {
+    background: var(--paper);
+    border-bottom: 1px solid var(--gray-300);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .nav-brand {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--forest);
+    letter-spacing: -0.02em;
+  }
+
+  .nav-brand .arrow {
+    color: var(--gray-500);
+    margin: 0 10px;
+    font-weight: 400;
+  }
+
+  .nav-brand .demo {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--forest);
+    background: var(--moss-light);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-left: 12px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .toggle-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--gray-100);
+    padding: 6px;
+    border-radius: 999px;
+  }
+
+  .toggle-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gray-700);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .toggle-btn.active {
+    background: var(--forest);
+    color: white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+
+  .toggle-btn:not(.active):hover {
+    color: var(--ink);
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #3a6f3b 0%, #2C5F2D 60%, #1F4420 100%);
+    border-radius: 16px;
+    padding: 32px;
+    color: white;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(151, 188, 98, 0.2) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .breadcrumb {
+    font-size: 12px;
+    color: var(--moss-light);
+    margin-bottom: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .trail-name {
+    font-family: 'Fraunces', serif;
+    font-size: 36px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+    line-height: 1.1;
+  }
+
+  .trail-location {
+    font-size: 14px;
+    color: var(--moss-light);
+    margin-bottom: 24px;
+  }
+
+  .trail-stats {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--moss-light);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 500;
+  }
+
+  .stat-value {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 500;
+  }
+
+  /* Section cards */
+  .section {
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+    border: 1px solid var(--gray-300);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+
+  .ai-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--forest);
+    color: white;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .ai-badge::before {
+    content: '✦';
+    font-size: 11px;
+  }
+
+  /* Use case attribution pill, sits next to AI badge */
+  .uc-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-left: 6px;
+  }
+
+  .uc-badge.uc-03 {
+    background: var(--moss-light);
+    color: var(--forest-dark);
+  }
+
+  .uc-badge.uc-01 {
+    background: #FEF3E7;
+    color: var(--warning);
+  }
+
+  /* Container for the badges so they sit together on the right side of section header */
+  .badge-group {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* AI-enriched description */
+  .ai-summary {
+    font-size: 15px;
+    color: var(--gray-900);
+    line-height: 1.65;
+    margin-bottom: 16px;
+  }
+
+  .ai-summary-highlight {
+    background: linear-gradient(120deg, transparent 0%, var(--moss-light) 0%, var(--moss-light) 100%, transparent 100%);
+    background-size: 100% 40%;
+    background-repeat: no-repeat;
+    background-position: 0 90%;
+    padding: 0 2px;
+  }
+
+  /* Persona tags */
+  .personas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .persona-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--cream);
+    border: 1px solid var(--gray-300);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--gray-900);
+    font-weight: 500;
+  }
+
+  .persona-tag .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--moss);
+  }
+
+  .persona-tag.confidence-high .dot { background: var(--forest); }
+  .persona-tag.confidence-med .dot { background: var(--moss); }
+
+  /* Condition flags */
+  .conditions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .condition {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--gray-300);
+  }
+
+  .condition.warn { background: var(--warning-bg); border-color: #F5C599; }
+  .condition.info { background: var(--info-bg); border-color: #BFD4F5; }
+  .condition.good { background: var(--success-bg); border-color: #B8E6CC; }
+
+  .condition-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    line-height: 1.4;
+  }
+
+  .condition-body {
+    flex: 1;
+  }
+
+  .condition-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+
+  .condition-detail {
+    font-size: 12px;
+    color: var(--gray-700);
+    line-height: 1.5;
+  }
+
+  .condition-source {
+    font-size: 11px;
+    color: var(--gray-500);
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  /* Reviews list */
+  .review {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--gray-100);
+  }
+
+  .review:last-child { border-bottom: none; }
+
+  .review-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--gray-500);
+  }
+
+  .review-author {
+    font-weight: 600;
+    color: var(--gray-900);
+  }
+
+  .review-rating {
+    color: var(--forest);
+    font-weight: 600;
+  }
+
+  .review-text {
+    font-size: 13px;
+    color: var(--gray-700);
+    line-height: 1.6;
+  }
+
+  /* Sidebar - photos & map */
+  .photo-stack {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .photo {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--gray-100);
+    position: relative;
+  }
+
+  .photo.hero-photo {
+    grid-column: span 2;
+    aspect-ratio: 16 / 10;
+  }
+
+  .photo svg { width: 100%; height: 100%; display: block; }
+
+  .photo-caption {
+    position: absolute;
+    bottom: 6px;
+    left: 6px;
+    background: rgba(0,0,0,0.7);
+    color: white;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    backdrop-filter: blur(4px);
+  }
+
+  .map {
+    background: var(--gray-100);
+    border-radius: 12px;
+    aspect-ratio: 4 / 3;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .map svg { width: 100%; height: 100%; display: block; }
+
+  /* Plus card */
+  .plus-card {
+    background: var(--ink);
+    color: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin-top: 16px;
+  }
+
+  .plus-card-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+
+  .plus-card-text {
+    font-size: 12px;
+    color: var(--gray-300);
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  .plus-btn {
+    background: var(--moss);
+    color: var(--ink);
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    letter-spacing: 0.02em;
+  }
+
+  /* "Before" view styles - looks intentionally lower-quality */
+  .before-state .ai-only { display: none; }
+  .after-state .baseline-only { display: none; }
+
+  .baseline-description {
+    font-size: 14px;
+    color: var(--gray-700);
+    line-height: 1.6;
+  }
+
+  .baseline-description .placeholder {
+    background: var(--gray-100);
+    color: var(--gray-500);
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-style: italic;
+    font-size: 12px;
+  }
+
+  /* Annotation callouts that explain the AI value (only in after state) */
+  .annotation {
+    background: var(--cream);
+    border-left: 3px solid var(--forest);
+    padding: 10px 14px;
+    margin-top: 12px;
+    border-radius: 0 6px 6px 0;
+  }
+
+  .annotation-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--forest);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .annotation-text {
+    font-size: 12px;
+    color: var(--gray-700);
+    line-height: 1.5;
+  }
+
+  /* Footer note */
+  .footer-note {
+    text-align: center;
+    color: var(--gray-500);
+    font-size: 11px;
+    padding: 24px;
+    margin-top: 24px;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .container { padding: 16px; }
+    .trail-name { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand">
+    AllTrails<span class="arrow">›</span>Trail Page<span class="demo">Prototype</span>
+  </div>
+  <div class="toggle-bar">
+    <button class="toggle-btn" id="btnBefore">Today</button>
+    <button class="toggle-btn active" id="btnAfter">With Content Intelligence</button>
+  </div>
+</nav>
+
+<div class="container after-state" id="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="breadcrumb">Mt Tamalpais State Park · Marin County</div>
+    <h1 class="trail-name">Matt Davis – Steep Ravine Loop</h1>
+    <div class="trail-location">Stinson Beach, California</div>
+    <div class="trail-stats">
+      <div class="stat">
+        <div class="stat-label">Length</div>
+        <div class="stat-value">7.5 mi</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Elevation Gain</div>
+        <div class="stat-value">1,775 ft</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Difficulty</div>
+        <div class="stat-value">Hard</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Avg Rating</div>
+        <div class="stat-value">4.7 ★</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- Main column -->
+    <div>
+
+      <!-- Trail summary section -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Trail Overview</div>
+          <span class="badge-group ai-only">
+            <span class="ai-badge">AI Synthesis</span>
+            <span class="uc-badge uc-03">UC 03</span>
+          </span>
+        </div>
+
+        <!-- BEFORE: generic description -->
+        <div class="baseline-only">
+          <p class="baseline-description">
+            Matt Davis – Steep Ravine Loop is a 7.5 mile heavily trafficked loop trail located near Stinson Beach, California that features a waterfall and is rated as difficult. The trail is primarily used for hiking and walking and is best used from March until October. Dogs are not allowed on this trail.
+          </p>
+        </div>
+
+        <!-- AFTER: AI-synthesized -->
+        <div class="ai-only">
+          <p class="ai-summary">
+            A demanding loop that combines two of Mt Tam's most distinct trails: the open coastal grasslands and ridge views of Matt Davis, and the lush, dripping redwood canyon of Steep Ravine, including <span class="ai-summary-highlight">a series of wooden ladders and a stream crossing</span> that frequently surprises first-timers. Hikers consistently call out the dramatic shift in terrain at the descent into the ravine. <span class="ai-summary-highlight">Best done counter-clockwise from Stinson Beach</span> to save the ladders for the return.
+          </p>
+          <div class="annotation">
+            <div class="annotation-label">Synthesized from</div>
+            <div class="annotation-text">847 user reviews · 1,243 photos · 312 logged completions in last 90 days. Updated weekly.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Personas section -->
+      <div class="section ai-only">
+        <div class="section-header">
+          <div class="section-title">This trail is great for</div>
+          <span class="badge-group">
+            <span class="ai-badge">AI Tagged</span>
+            <span class="uc-badge uc-03">UC 03</span>
+          </span>
+        </div>
+        <div class="personas">
+          <span class="persona-tag confidence-high"><span class="dot"></span>Experienced day hikers</span>
+          <span class="persona-tag confidence-high"><span class="dot"></span>Trail runners (sub-2hr loop)</span>
+          <span class="persona-tag confidence-med"><span class="dot"></span>Photographers (golden hour ridge)</span>
+          <span class="persona-tag confidence-med"><span class="dot"></span>Visiting from out of town</span>
+          <span class="persona-tag"><span class="dot"></span>Weekend morning crowd</span>
+        </div>
+        <div class="annotation">
+          <div class="annotation-label">Why this matters</div>
+          <div class="annotation-text">Personas drive search relevance, push notifications, and onboarding. Surfaces this trail to the right user, and away from the wrong one.</div>
+        </div>
+      </div>
+
+      <!-- Conditions section -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Live Trail Conditions</div>
+          <span class="badge-group ai-only">
+            <span class="ai-badge">Updated 2hr ago</span>
+            <span class="uc-badge uc-01">UC 01</span>
+          </span>
+        </div>
+
+        <div class="baseline-only">
+          <p class="baseline-description">
+            Last review: 3 days ago, "Great hike, would recommend!" <span class="placeholder">No structured condition data</span>
+          </p>
+        </div>
+
+        <div class="ai-only">
+          <div class="conditions">
+            <div class="condition warn">
+              <div class="condition-icon">⚠</div>
+              <div class="condition-body">
+                <div class="condition-title">Steep Ravine ladders are slippery</div>
+                <div class="condition-detail">9 of the last 14 reviews mention wet wood and recent rain. Use caution on descent and consider trekking poles.</div>
+                <div class="condition-source">Synthesized from reviews · last 7 days</div>
+              </div>
+            </div>
+            <div class="condition info">
+              <div class="condition-icon">⛅</div>
+              <div class="condition-body">
+                <div class="condition-title">Coastal fog likely on Matt Davis ridge before 10am</div>
+                <div class="condition-detail">Marine layer expected through midweek. Views typically clear by late morning. Plan accordingly for photos.</div>
+                <div class="condition-source">NOAA forecast + 4-year photo timestamp pattern</div>
+              </div>
+            </div>
+            <div class="condition good">
+              <div class="condition-icon">✓</div>
+              <div class="condition-body">
+                <div class="condition-title">Webb Creek crossing is passable</div>
+                <div class="condition-detail">Recent reports confirm the stream is below ankle level. 2 reviews from yesterday show the rock-hop route is intact.</div>
+                <div class="condition-source">Synthesized from reviews · last 48 hours</div>
+              </div>
+            </div>
+          </div>
+          <div class="annotation">
+            <div class="annotation-label">Why this matters</div>
+            <div class="annotation-text">Offline maps and wrong-turn alerts are the most-cited reasons users upgrade to Plus. These condition flags address the same trust domain, and reduce search-and-rescue exposure.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reviews -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Recent Reviews</div>
+        </div>
+
+        <div class="review">
+          <div class="review-meta">
+            <span class="review-author">Sarah K.</span>
+            <span class="review-rating">★ 5 · 2 days ago</span>
+          </div>
+          <div class="review-text">"Incredible loop. The ladders down Steep Ravine are no joke after rain. Slippery and steep. Took us about 3.5 hours at a moderate pace. Webb Creek crossing was easy, water was low. Don't skip this one."</div>
+        </div>
+
+        <div class="review">
+          <div class="review-meta">
+            <span class="review-author">Marco D.</span>
+            <span class="review-rating">★ 5 · 4 days ago</span>
+          </div>
+          <div class="review-text">"Fog on the ridge until 10:30. Cleared up beautifully for the descent. Wear shoes with grip, those wooden ladders get treacherous when wet. Loved every minute."</div>
+        </div>
+
+        <div class="review">
+          <div class="review-meta">
+            <span class="review-author">Priya L.</span>
+            <span class="review-rating">★ 4 · 1 week ago</span>
+          </div>
+          <div class="review-text">"Did this counter-clockwise from Stinson and very glad I did. Going up the ladders sounds awful. Brought poles, would recommend."</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Sidebar -->
+    <aside>
+      <div class="photo-stack">
+        <div class="photo hero-photo">
+          <svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#E8D5A8"/>
+                <stop offset="50%" stop-color="#D4A678"/>
+                <stop offset="100%" stop-color="#8B6F47"/>
+              </linearGradient>
+              <linearGradient id="ridge1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3a5a3b"/>
+                <stop offset="100%" stop-color="#1F4420"/>
+              </linearGradient>
+              <linearGradient id="ridge2" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#5a7c5b"/>
+                <stop offset="100%" stop-color="#3a5a3b"/>
+              </linearGradient>
+            </defs>
+            <rect width="400" height="250" fill="url(#sky)"/>
+            <circle cx="320" cy="80" r="22" fill="#F4E4B8" opacity="0.85"/>
+            <path d="M0,180 Q60,140 130,160 T260,150 T400,170 L400,250 L0,250 Z" fill="url(#ridge2)" opacity="0.7"/>
+            <path d="M0,200 Q80,170 160,190 T320,180 T400,195 L400,250 L0,250 Z" fill="url(#ridge1)"/>
+            <path d="M0,220 Q100,200 200,215 T400,210 L400,250 L0,250 Z" fill="#1F4420"/>
+          </svg>
+          <span class="photo-caption">Ridge view from Matt Davis · @hiker.sf</span>
+        </div>
+        <div class="photo">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="forest1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4a6b3a"/>
+                <stop offset="100%" stop-color="#1F3520"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#forest1)"/>
+            <rect x="60" y="40" width="12" height="160" fill="#3a2818" opacity="0.7"/>
+            <rect x="120" y="20" width="14" height="180" fill="#2a1a10" opacity="0.8"/>
+            <rect x="20" y="60" width="10" height="140" fill="#3a2818" opacity="0.6"/>
+            <rect x="160" y="50" width="11" height="150" fill="#2a1a10" opacity="0.7"/>
+            <ellipse cx="100" cy="60" rx="80" ry="40" fill="#5a7c5b" opacity="0.4"/>
+            <rect x="40" y="100" width="50" height="6" fill="#8b6f47" opacity="0.6"/>
+            <rect x="40" y="120" width="50" height="6" fill="#8b6f47" opacity="0.6"/>
+            <rect x="40" y="140" width="50" height="6" fill="#8b6f47" opacity="0.6"/>
+          </svg>
+          <span class="photo-caption">Steep Ravine ladders</span>
+        </div>
+        <div class="photo">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="creek" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#6a8a5a"/>
+                <stop offset="100%" stop-color="#2a4a2a"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#creek)"/>
+            <path d="M0,120 Q50,100 100,115 T200,110 L200,200 L0,200 Z" fill="#4a6b4a" opacity="0.7"/>
+            <path d="M40,140 Q70,150 100,140 T160,145" stroke="#a8c8d8" stroke-width="3" fill="none" opacity="0.7"/>
+            <ellipse cx="60" cy="160" rx="14" ry="6" fill="#6a5a4a"/>
+            <ellipse cx="110" cy="155" rx="16" ry="7" fill="#6a5a4a"/>
+            <ellipse cx="155" cy="162" rx="13" ry="6" fill="#6a5a4a"/>
+          </svg>
+          <span class="photo-caption">Webb Creek crossing</span>
+        </div>
+      </div>
+
+      <div class="map">
+        <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="topo" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+              <circle cx="20" cy="20" r="15" fill="none" stroke="#C5DBA0" stroke-width="0.4" opacity="0.5"/>
+              <circle cx="20" cy="20" r="10" fill="none" stroke="#C5DBA0" stroke-width="0.4" opacity="0.5"/>
+              <circle cx="20" cy="20" r="5" fill="none" stroke="#C5DBA0" stroke-width="0.4" opacity="0.5"/>
+            </pattern>
+          </defs>
+          <rect width="400" height="300" fill="#F0EDE3"/>
+          <rect width="400" height="300" fill="url(#topo)"/>
+          <path d="M80,240 Q120,200 150,160 Q180,120 230,90 Q280,80 320,110 Q340,150 320,200 Q280,240 220,250 Q150,260 80,240 Z" fill="none" stroke="#2C5F2D" stroke-width="3" stroke-dasharray="0"/>
+          <circle cx="80" cy="240" r="6" fill="#2C5F2D" stroke="white" stroke-width="2"/>
+          <text x="92" y="245" font-family="Inter" font-size="10" fill="#1A1A1A" font-weight="600">Trailhead</text>
+          <circle cx="230" cy="90" r="5" fill="#C2410C" stroke="white" stroke-width="2"/>
+          <text x="240" y="93" font-family="Inter" font-size="9" fill="#C2410C" font-weight="600">Ladders ⚠</text>
+          <circle cx="320" cy="200" r="4" fill="#1E40AF" stroke="white" stroke-width="2"/>
+          <text x="265" y="205" font-family="Inter" font-size="9" fill="#1E40AF" font-weight="600">Webb Creek</text>
+        </svg>
+      </div>
+
+      <div class="plus-card">
+        <div class="plus-card-title">Get the full picture</div>
+        <div class="plus-card-text">AllTrails+ unlocks offline maps, wrong-turn alerts, and live trail activity sharing. Everything you need for a confident hike.</div>
+        <button class="plus-btn">Try Plus free for 7 days</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="footer-note">
+    Prototype · Use Cases 01 + 03 · Data illustrative · Built by Leela Sarukkai for Fractional AI discussion
+  </div>
+</div>
+
+<script>
+  const page = document.getElementById('page');
+  const btnBefore = document.getElementById('btnBefore');
+  const btnAfter = document.getElementById('btnAfter');
+
+  function setState(state) {
+    if (state === 'before') {
+      page.classList.add('before-state');
+      page.classList.remove('after-state');
+      btnBefore.classList.add('active');
+      btnAfter.classList.remove('active');
+    } else {
+      page.classList.add('after-state');
+      page.classList.remove('before-state');
+      btnAfter.classList.add('active');
+      btnBefore.classList.remove('active');
+    }
+  }
+
+  btnBefore.addEventListener('click', () => setState('before'));
+  btnAfter.addEventListener('click', () => setState('after'));
+</script>
+
+</body>
+</html>
